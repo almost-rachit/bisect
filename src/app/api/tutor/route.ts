@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  createInitialRunState,
-  executeTutorAction,
-} from "@/lib/tutor/state-machine";
+import { executeTutorAction } from "@/lib/tutor/orchestrator";
+import { createInitialRunState } from "@/lib/tutor/state-machine";
 import {
   tutorActionRequestSchema,
   type TutorApiResponse,
@@ -55,7 +53,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await executeTutorAction(parsed.data);
+  const result = await executeTutorAction({
+    ...parsed.data,
+    ...(parsed.data.action === "attempt"
+      ? { learnerLevel: parsed.data.learnerLevel ?? "medium" }
+      : {}),
+  });
   return NextResponse.json<TutorApiResponse>(result.body, {
     status: result.status,
   });

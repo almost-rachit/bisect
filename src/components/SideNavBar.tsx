@@ -1,19 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  CodeLabCubeMascot,
+  HistoryOrbMascot,
+  MascotTile,
+  ToolsGhostMascot,
+  TutorHexMascot,
+} from "@/components/PixelMascots";
 import { formatDuration, type LocalRunRecord } from "@/types/history";
 import type { UnderstandingLabel } from "@/types/tutor";
+
+export type WorkspaceView = "tutor" | "tools" | "codelab";
 
 interface SideNavBarProps {
   isDesktopExpanded: boolean;
   onToggleDesktop: () => void;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
+  activeView: WorkspaceView;
+  onSelectView: (view: WorkspaceView) => void;
   history: readonly LocalRunRecord[];
   onClearHistory: () => void;
   onStartNewRun: () => void;
   isSubmitting: boolean;
   isInitializing: boolean;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  onReplayIntro: () => void;
 }
 
 const LABEL_BADGE_CLASSES: Record<UnderstandingLabel, string> = {
@@ -43,28 +57,42 @@ export function SideNavBar({
   onToggleDesktop,
   isMobileOpen,
   onCloseMobile,
+  activeView,
+  onSelectView,
   history,
   onClearHistory,
   onStartNewRun,
   isSubmitting,
   isInitializing,
+  soundEnabled,
+  onToggleSound,
+  onReplayIntro,
 }: SideNavBarProps) {
   const [selectedRun, setSelectedRun] = useState<LocalRunRecord | null>(null);
   const [showAboutModal, setShowAboutModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   // Close drawer or modals cleanly with Escape
   useEffect(() => {
-    if (!isMobileOpen && !selectedRun && !showAboutModal) return;
+    if (!isMobileOpen && !selectedRun && !showAboutModal && !showSettingsModal)
+      return;
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
         if (selectedRun) setSelectedRun(null);
+        else if (showSettingsModal) setShowSettingsModal(false);
         else if (showAboutModal) setShowAboutModal(false);
         else if (isMobileOpen) onCloseMobile();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isMobileOpen, onCloseMobile, selectedRun, showAboutModal]);
+  }, [
+    isMobileOpen,
+    onCloseMobile,
+    selectedRun,
+    showAboutModal,
+    showSettingsModal,
+  ]);
 
   const renderSidebarInner = (expanded: boolean, isMobile: boolean) => (
     <div className="flex h-full flex-col">
@@ -75,7 +103,7 @@ export function SideNavBar({
         }`}
       >
         {expanded && (
-          <span className="text-[11px] font-semibold tracking-wider text-[#5C584F] uppercase dark:text-[#9E9B93]">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#5C584F] uppercase dark:text-[#9E9B93]">
             Workspace Nav
           </span>
         )}
@@ -131,12 +159,13 @@ export function SideNavBar({
         </button>
       </div>
 
-      {/* Primary Quick Action: New Run */}
-      <div className="p-2.5">
+      {/* Primary Quick Action: New Run + View Switcher */}
+      <div className="space-y-2 p-2.5">
         <button
           type="button"
           onClick={() => {
             onStartNewRun();
+            onSelectView("tutor");
             if (isMobile) onCloseMobile();
           }}
           disabled={isSubmitting || isInitializing}
@@ -160,6 +189,86 @@ export function SideNavBar({
           </svg>
           {expanded && <span>New Run</span>}
         </button>
+
+        {/* Tutor vs Tools vs Code Lab (Optional Stretch) */}
+        <nav aria-label="Workspace modes" className="space-y-1.5 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              onSelectView("tutor");
+              if (isMobile) onCloseMobile();
+            }}
+            aria-current={activeView === "tutor" ? "page" : undefined}
+            aria-label="Tutor"
+            title="Tutor"
+            className={`group flex w-full items-center rounded-xl border text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E2A] ${
+              activeView === "tutor"
+                ? "border-[#D94E2A]/35 bg-[#D94E2A]/12 text-[#9B3922] dark:border-[#F2613F]/40 dark:bg-[#F2613F]/15 dark:text-[#FDBA74]"
+                : "border-transparent text-[#3E3B35] hover:bg-stone-900/5 dark:text-[#D1CFC7] dark:hover:bg-white/5"
+            } ${expanded ? "justify-start gap-2.5 px-2.5 py-1.5" : "justify-center p-1.5"}`}
+          >
+            <MascotTile size="sm">
+              <TutorHexMascot className="h-4 w-4" />
+            </MascotTile>
+            {expanded && <span>Tutor</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectView("tools");
+              if (isMobile) onCloseMobile();
+            }}
+            aria-current={activeView === "tools" ? "page" : undefined}
+            aria-label="Tools and Workbench"
+            title="Tools — Scratchpad, Midpoint Calc, Concept Card & State"
+            className={`group flex w-full items-center rounded-xl border text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E2A] ${
+              activeView === "tools"
+                ? "border-[#A78BFA]/45 bg-[#A78BFA]/12 text-[#5B21B6] dark:border-[#A78BFA]/40 dark:bg-[#A78BFA]/15 dark:text-[#DDD6FE]"
+                : "border-transparent text-[#3E3B35] hover:bg-stone-900/5 dark:text-[#D1CFC7] dark:hover:bg-white/5"
+            } ${expanded ? "justify-start gap-2.5 px-2.5 py-1.5" : "justify-center p-1.5"}`}
+          >
+            <MascotTile size="sm">
+              <ToolsGhostMascot className="h-4 w-4" />
+            </MascotTile>
+            {expanded && <span>Tools</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectView("codelab");
+              if (isMobile) onCloseMobile();
+            }}
+            aria-current={activeView === "codelab" ? "page" : undefined}
+            aria-label="Code Lab (Optional)"
+            title="Code Lab — Optional coding extension"
+            className={`group flex w-full items-center rounded-xl border text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E2A] ${
+              activeView === "codelab"
+                ? "border-[#2DD4BF]/45 bg-[#2DD4BF]/12 text-[#0F766E] dark:border-[#2DD4BF]/40 dark:bg-[#2DD4BF]/15 dark:text-[#99F6E4]"
+                : "border-transparent text-[#3E3B35] hover:bg-stone-900/5 dark:text-[#D1CFC7] dark:hover:bg-white/5"
+            } ${expanded ? "justify-between px-2.5 py-1.5" : "justify-center p-1.5"}`}
+          >
+            <span className="flex items-center gap-2.5">
+              <MascotTile size="sm">
+                <CodeLabCubeMascot className="h-4 w-4" />
+              </MascotTile>
+              {expanded && <span>Code Lab</span>}
+            </span>
+            {expanded && (
+              <span className="rounded bg-stone-900/5 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-[#5C584F] dark:bg-white/5 dark:text-[#9E9B93]">
+                Stretch
+              </span>
+            )}
+          </button>
+
+          {expanded && (
+            <p className="px-2 pt-0.5 text-[10px] leading-snug text-[#7A7467] dark:text-[#8A877F]">
+              Optional coding extension — the core tutor is fully assessable via
+              written explanation without code.
+            </p>
+          )}
+        </nav>
       </div>
 
       {/* Run History (Local Only) */}
@@ -168,10 +277,10 @@ export function SideNavBar({
           <>
             <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-semibold tracking-wider text-[#5C584F] uppercase dark:text-[#9E9B93]">
+                <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#5C584F] uppercase dark:text-[#9E9B93]">
                   Run History
                 </span>
-                <span className="rounded bg-[#F4F2EC] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#3E3B35] dark:bg-[#121214] dark:text-[#D1CFC7]">
+                <span className="rounded bg-stone-900/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#3E3B35] dark:bg-white/5 dark:text-[#D1CFC7]">
                   {history.length}
                 </span>
               </div>
@@ -232,24 +341,13 @@ export function SideNavBar({
               onClick={onToggleDesktop}
               aria-label={`Open Run History (${history.length} saved)`}
               title={`Run History (${history.length} saved locally)`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4E0D5] bg-[#FAF9F5] text-[#3E3B35] transition hover:bg-[#EFECE3] focus-visible:outline-2 focus-visible:outline-[#D95D24] dark:border-[#27272B] dark:bg-[#121214] dark:text-[#D1CFC7] dark:hover:bg-[#222226]"
+              className="group relative flex items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-[#D94E2A]"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4"
-              >
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-                <path d="M12 7v5l4 2" />
-              </svg>
+              <MascotTile size="md">
+                <HistoryOrbMascot className="h-4 w-4" />
+              </MascotTile>
               {history.length > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D95D24] px-1 font-mono text-[9px] font-bold text-white dark:bg-[#FF6B2B] dark:text-[#0B0B0C]">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D94E2A] px-1 font-mono text-[9px] font-bold text-white dark:bg-[#F2613F] dark:text-[#0C0C0C]">
                   {history.length}
                 </span>
               )}
@@ -258,30 +356,93 @@ export function SideNavBar({
         )}
       </div>
 
-      {/* Bottom: About Bisect & Shortcuts */}
-      <div className="border-t border-[#E4E0D5] p-2.5 dark:border-[#27272B]">
+      {/* Bottom: Settings + About Bisect & Shortcuts */}
+      <div className="space-y-2 border-t border-[#E4E0D5] p-2.5 dark:border-[#27272B]">
+        {expanded ? (
+          <div className="rounded-xl border border-stone-900/10 bg-white/60 p-2.5 dark:border-white/10 dark:bg-white/5">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#5C584F] uppercase dark:text-[#9E9B93]">
+              Settings
+            </p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#181816] dark:text-[#F3F2EE]">
+                  Sound Effects
+                </p>
+                <p className="text-[10px] text-[#7A7467] dark:text-[#8A877F]">
+                  {soundEnabled ? "Click feedback on" : "Muted by default"}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={soundEnabled}
+                aria-label="Toggle Sound Effects"
+                onClick={onToggleSound}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D95D24] ${
+                  soundEnabled
+                    ? "border-[#D95D24] bg-[#D95D24] dark:border-[#FF6B2B] dark:bg-[#FF6B2B]"
+                    : "border-[#D6D0C1] bg-[#E4E0D5] dark:border-[#34343B] dark:bg-[#27272B]"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-2xs transition-transform dark:bg-[#0B0B0C] ${
+                    soundEnabled ? "translate-x-4.5" : "translate-x-0.5"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                onReplayIntro();
+                if (isMobile) onCloseMobile();
+              }}
+              className="mt-2.5 flex w-full items-center justify-between rounded-lg border border-stone-900/10 bg-white/70 px-2.5 py-1.5 text-[11px] font-semibold text-[#3E3B35] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-[#D94E2A] dark:border-white/10 dark:bg-white/5 dark:text-[#D1CFC7] dark:hover:bg-white/10"
+            >
+              <span>Replay Intro</span>
+              <span aria-hidden="true" className="font-mono text-[10px]">
+                ↗
+              </span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowSettingsModal(true)}
+            aria-label="Settings"
+            title="Settings (Sound Effects)"
+            className="flex w-full items-center justify-center rounded-xl border border-[#E4E0D5] bg-[#FAF9F5] p-2.5 text-xs font-semibold text-[#3E3B35] transition hover:bg-[#EFECE3] focus-visible:outline-2 focus-visible:outline-[#D95D24] dark:border-[#27272B] dark:bg-[#121214] dark:text-[#D1CFC7] dark:hover:bg-[#222226]"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4 text-[#5C584F] dark:text-[#C5C2B8]"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.11H21a2 2 0 0 1 0 4h-.09c-.66.09-1.22.52-1.51 1.11z" />
+            </svg>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setShowAboutModal(true)}
           aria-label="About Bisect"
           title="About Bisect & Rules"
-          className={`flex w-full items-center rounded-xl border border-[#E4E0D5] bg-[#FAF9F5] text-xs font-semibold text-[#3E3B35] transition hover:bg-[#EFECE3] focus-visible:outline-2 focus-visible:outline-[#D95D24] dark:border-[#27272B] dark:bg-[#121214] dark:text-[#D1CFC7] dark:hover:bg-[#222226] ${
-            expanded ? "justify-start gap-2.5 px-3 py-2" : "justify-center p-2.5"
+          className={`group flex w-full items-center rounded-xl border border-stone-900/10 bg-white/60 text-xs font-semibold text-[#3E3B35] transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-[#D94E2A] dark:border-white/10 dark:bg-white/5 dark:text-[#D1CFC7] dark:hover:bg-white/10 ${
+            expanded ? "justify-start gap-2.5 px-2.5 py-1.5" : "justify-center p-1.5"
           }`}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0 text-[#C84B16] dark:text-[#FF854D]"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 16v-4M12 8h.01" />
-          </svg>
+          <MascotTile size="sm">
+            <HistoryOrbMascot className="h-4 w-4" />
+          </MascotTile>
           {expanded && <span>About Bisect</span>}
         </button>
 
@@ -310,8 +471,8 @@ export function SideNavBar({
       {/* Desktop Rail / Expanded Sidebar */}
       <aside
         aria-label="Bisect Side Navigation"
-        className={`hidden shrink-0 border-r border-[#E4E0D5] bg-white transition-[width] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-0 lg:block lg:h-dvh dark:border-[#27272B] dark:bg-[#17171A] ${
-          isDesktopExpanded ? "w-[260px]" : "w-[60px]"
+        className={`bisect-glass hidden shrink-0 border-r border-stone-900/10 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-0 lg:block lg:h-dvh dark:border-white/10 ${
+          isDesktopExpanded ? "w-[260px]" : "w-[64px]"
         }`}
       >
         {renderSidebarInner(isDesktopExpanded, false)}
@@ -395,6 +556,89 @@ export function SideNavBar({
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Settings Modal (accessible when desktop rail is collapsed) */}
+      {showSettingsModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Bisect Settings"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+          <div
+            aria-hidden="true"
+            onClick={() => setShowSettingsModal(false)}
+            className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+          />
+          <div className="animate-bisect-in relative z-10 w-full max-w-sm rounded-2xl border border-[#E4E0D5] bg-white p-5 shadow-xl dark:border-[#27272B] dark:bg-[#17171A]">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E4E0D5] pb-3 dark:border-[#27272B]">
+              <div>
+                <h2 className="text-base font-bold text-[#181816] dark:text-white">
+                  Settings
+                </h2>
+                <p className="text-xs text-[#5C584F] dark:text-[#9E9B93]">
+                  Local browser preferences
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSettingsModal(false)}
+                aria-label="Close Settings modal"
+                className="rounded-lg border border-[#E4E0D5] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#5C584F] hover:text-[#181816] dark:border-[#27272B] dark:bg-[#121214] dark:text-[#9E9B93] dark:hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#E4E0D5] bg-[#FAF9F5] p-3.5 dark:border-[#27272B] dark:bg-[#121214]">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#181816] dark:text-[#F3F2EE]">
+                    Sound Effects
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5C584F] dark:text-[#9E9B93]">
+                    Subtle Web Audio feedback for buttons and steps (muted by
+                    default).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={soundEnabled}
+                  aria-label="Toggle Sound Effects"
+                  onClick={onToggleSound}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D95D24] ${
+                    soundEnabled
+                      ? "border-[#D95D24] bg-[#D95D24] dark:border-[#FF6B2B] dark:bg-[#FF6B2B]"
+                      : "border-[#D6D0C1] bg-[#E4E0D5] dark:border-[#34343B] dark:bg-[#27272B]"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-4 w-4 rounded-full bg-white shadow-2xs transition-transform dark:bg-[#0B0B0C] ${
+                      soundEnabled ? "translate-x-5.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowSettingsModal(false);
+                onReplayIntro();
+              }}
+              className="mt-3 flex w-full items-center justify-between rounded-xl border border-stone-900/10 bg-[#FAF8F4] px-3.5 py-2.5 text-xs font-semibold text-[#181816] transition hover:bg-[#EFECE3] focus-visible:outline-2 focus-visible:outline-[#D94E2A] dark:border-white/10 dark:bg-[#121214] dark:text-[#F3F2EE] dark:hover:bg-[#222226]"
+            >
+              <span>Replay Intro Landing</span>
+              <span aria-hidden="true" className="font-mono text-[11px]">
+                ↗
+              </span>
+            </button>
           </div>
         </div>
       )}

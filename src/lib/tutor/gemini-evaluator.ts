@@ -6,6 +6,7 @@ import {
 import {
   geminiEvaluationSchema,
   type GeminiEvaluation,
+  type LearnerLevel,
   type TutorMessage,
 } from "@/types/tutor";
 
@@ -13,9 +14,25 @@ if (typeof window !== "undefined") {
   throw new Error("Gemini tutor evaluator cannot be imported in client code.");
 }
 
+const LEARNER_LEVEL_DIRECTIVES: Record<LearnerLevel, string> = {
+  beginner: `LEARNER LEVEL — BEGINNER (ADAPT TONE ONLY, NEVER RELAX GRADING):
+- Style: Warm, encouraging, plain English with zero heavy jargon.
+- Socratic depth: Explain index vs. value and narrowing the sorted list intuitively, break hints into simple concrete questions, and keep feedback supportive.
+- Guardrails: Still strictly enforce all Binary Search correctness checkpoints and never spoil the worked solution, "index 5", or "arr[5]" before completion.`,
+  medium: `LEARNER LEVEL — MEDIUM (DEFAULT):
+- Style: Balanced CS-student tone using standard notation (low, high, mid = floor((low + high) / 2)).
+- Socratic depth: Give crisp Socratic nudges and clear conceptual feedback on index math, discarded halves, and termination.
+- Guardrails: Strictly enforce all Binary Search correctness checkpoints and never spoil the worked solution, "index 5", or "arr[5]" before completion.`,
+  pro: `LEARNER LEVEL — PRO (ADAPT TONE ONLY, NEVER RELAX GRADING):
+- Style: Concise, rigorous algorithmic tone with zero hand-holding.
+- Socratic depth: Emphasize loop invariants (low <= high and target containment), boundary precision (mid + 1 / mid - 1), and O(log n) halving efficiency.
+- Guardrails: Strictly enforce all Binary Search correctness checkpoints and never spoil the worked solution, "index 5", or "arr[5]" before completion.`,
+};
+
 export interface EvaluatorContext {
   learnerMessage: string;
   history: readonly TutorMessage[];
+  learnerLevel?: LearnerLevel;
   nextTurnNumber: number;
   maxTurns: number;
   hintsUsed: number;
@@ -70,7 +87,7 @@ const EVALUATION_JSON_SCHEMA = {
   ],
 } as const;
 
-function buildSystemInstruction(): string {
+function buildSystemInstruction(learnerLevel: LearnerLevel): string {
   const checkpointList = Object.entries(EVALUATION_CHECKPOINTS)
     .map(([id, info]) => `- ${id}: ${info.description}`)
     .join("\n");
@@ -91,6 +108,8 @@ GROUNDED CONCEPT CARD (THE ONLY SOURCE OF TRUTH):
 - Reference Trace:
 ${traceLines}
 - Summary: ${BINARY_SEARCH_CONCEPT_CARD.middleElementsInspected} middle elements inspected; found at index ${BINARY_SEARCH_CONCEPT_CARD.foundIndex}; search successful: Yes.
+
+${LEARNER_LEVEL_DIRECTIVES[learnerLevel]}
 
 EVALUATION CHECKPOINTS:
 ${checkpointList}
@@ -137,7 +156,7 @@ function buildUserPrompt(ctx: EvaluatorContext): string {
     : ctx.canClarify
       ? `TURN CONSTRAINTS (TURN ${ctx.nextTurnNumber} OF ${ctx.maxTurns}):
 - Hints used so far: ${ctx.hintsUsed}/${ctx.maxHints}. Clarifications used: ${ctx.clarificationsUsed}/${ctx.maxClarifications}.
-- You MAY use "needs_clarification" ONLY if the learner's reasoning is genuinely ambiguous and asking one neutral question (with zero clues) can resolve whether they understand.
+- You MAY use "needs_clarification" ONLY if the learner's response is genuinely ambiguous (for example, asking whether 0-based indices or 1-based positions are expected, or giving terse ambiguous shorthand like "split at 23, then 38, then 31 — three checks?" where asking one neutral question with zero clues can resolve whether they understand the full trace). Never use "needs_clarification" when the learner clearly gave only the final index or skipped iterations in a partial explanation ("partial").
 - If the learner has a clear gap/error ("partial" or "incorrect"), your tutorResponse MUST deliver Hint 1 (gentle, targeted Socratic nudge—do NOT reveal the full 3-step trace or index 5).`
       : `TURN CONSTRAINTS (TURN ${ctx.nextTurnNumber} OF ${ctx.maxTurns}):
 - Hints used so far: ${ctx.hintsUsed}/${ctx.maxHints}. Clarifications used: ${ctx.clarificationsUsed}/${ctx.maxClarifications}.
@@ -164,20 +183,24 @@ Return a JSON object matching the required schema:
 }
 
 /**
- * Calls Gemini on the server to evaluate the learner's cumulative reasoning and
- * produce a structured response matching geminiEvaluationSchema.
+ * Invokes Gemini strictly on the server to evaluate cumulative Binary Search reasoning
+ * and return a schema-validated JSON classification, gap list, and Socratic response.
+ *
+ * Adapts tone and depth per `ctx.learnerLevel` while preserving Concept Card correctness,
+ * non-spoiler rules, and state-machine invariants enforced downstream.
  */
 export async function evaluateAttemptWithGemini(
   ctx: EvaluatorContext,
 ): Promise<GeminiEvalOutcome> {
   const { client, model } = getGeminiClient();
+  const learnerLevel: LearnerLevel = ctx.learnerLevel ?? "medium";
 
   const response = await client.models.generateContent({
     model,
     contents: buildUserPrompt(ctx),
     config: {
-      systemInstruction: buildSystemInstruction(),
-      temperature: 0.2,
+      systemInstruction: buildSystemInstruction(learnerLevel),
+      temperature: 0,
       maxOutputTokens: 900,
       responseMimeType: "application/json",
       responseJsonSchema: EVALUATION_JSON_SCHEMA,

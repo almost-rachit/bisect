@@ -3,13 +3,25 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #faf9f5;
+  --background: #faf8f4;
   --foreground: #181816;
+  --canvas-bg: #faf8f4;
+  --grid-line: rgba(28, 25, 23, 0.08);
+  --surface-glass: rgba(255, 253, 249, 0.78);
+  --accent-primary: #d94e2a;
+  --accent-soft: #ecdbba;
+  --accent-deep: #9b3922;
 }
 
 .dark {
-  --background: #0b0b0c;
+  --background: #0c0c0c;
   --foreground: #f3f2ee;
+  --canvas-bg: #0c0c0c;
+  --grid-line: rgba(255, 255, 255, 0.07);
+  --surface-glass: rgba(22, 22, 24, 0.72);
+  --accent-primary: #f2613f;
+  --accent-soft: #481e14;
+  --accent-deep: #9b3922;
 }
 
 @theme inline {
@@ -42,11 +54,92 @@ body {
   animation: bisect-fade-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes bisect-arrow-draw {
+  0% {
+    stroke-dashoffset: 520;
+    opacity: 0.15;
+    transform: translateY(4px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bisect-pointer-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-bisect-arrow {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 0;
+  animation: bisect-arrow-draw 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bisect-rise {
+  animation: bisect-pointer-rise 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bisect-blur-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+.animate-bisect-blur-1 {
+  animation: bisect-blur-reveal 620ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+.animate-bisect-blur-2 {
+  animation: bisect-blur-reveal 680ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+}
+
+.animate-bisect-blur-3 {
+  animation: bisect-blur-reveal 680ms cubic-bezier(0.16, 1, 0.3, 1) 380ms both;
+}
+
+.bisect-graph-grid {
+  background-color: var(--canvas-bg);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bisect-glass {
+  background-color: var(--surface-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   body {
     transition: none;
   }
-  .animate-bisect-in {
+  .animate-bisect-in,
+  .animate-bisect-arrow,
+  .animate-bisect-rise,
+  .animate-bisect-blur-1,
+  .animate-bisect-blur-2,
+  .animate-bisect-blur-3 {
     animation: none;
   }
 }

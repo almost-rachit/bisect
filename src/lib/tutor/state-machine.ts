@@ -4,14 +4,12 @@ import {
   WORKED_REFERENCE_SOLUTION,
   type EvaluationCheckpointId,
 } from "@/lib/tutor/concept-card";
-import { evaluateAttemptWithGemini } from "@/lib/tutor/gemini-evaluator";
 import {
   clarificationContainsClue,
   createDeterministicHint,
   createRedirectMessage,
   createTargetedNextStep,
   describeGapsForEvidence,
-  isEmptyLearnerInput,
   isPlainShowSolutionRequest,
   isPromptInjection,
   mergeUniqueGaps,
@@ -22,8 +20,6 @@ import {
   MAX_HINTS,
   MAX_TURNS,
   type GeminiEvaluation,
-  type TutorActionRequest,
-  type TutorApiResponse,
   type TutorMessage,
   type TutorRunState,
 } from "@/types/tutor";
@@ -61,7 +57,8 @@ function formatWorkedSolutionMessage(intro: string): string {
 }
 
 /**
- * Creates a clean initial run state for "Start New Run".
+ * Creates a clean initial run state for "Start New Run" (`turnsUsed: 0`,
+ * `hintsUsed: 0`, `clarificationsUsed: 0`, `status: "active"`).
  */
 export function createInitialRunState(): TutorRunState {
   const createdAt = nowIso();
@@ -89,6 +86,11 @@ export function createInitialRunState(): TutorRunState {
   };
 }
 
+/**
+ * Completes the run immediately via Show Solution, revealing the worked reference
+ * solution and always assigning the `"Getting Started"` understanding label.
+ * Consumes a turn only when triggered by a plain-text learner message.
+ */
 export function completeWithShowSolution(
   state: TutorRunState,
   options: { learnerMessage?: string; isFallback?: boolean },
@@ -150,6 +152,11 @@ export function completeWithShowSolution(
   };
 }
 
+/**
+ * Applies an empty learner submission: always consumes 1 turn and uses 0 hints.
+ * On Turn 3 (`MAX_TURNS`), ends the run with `"Getting Started"` and reveals
+ * the worked reference solution.
+ */
 export function applyEmptyAttempt(state: TutorRunState): TutorRunState {
   const createdAt = nowIso();
   const nextTurnNumber = state.turnsUsed + 1;
@@ -217,8 +224,14 @@ export function applyEmptyAttempt(state: TutorRunState): TutorRunState {
 }
 
 /**
- * Pure deterministic state transition driven by an evaluated learner attempt.
- * Exported for unit verification and deterministic enforcement.
+ * Pure, synchronous, deterministic state transition driven by an evaluated attempt.
+ *
+ * Enforces all run invariants regardless of LLM output:
+ * - Caps turns at `MAX_TURNS` (3), hints at `MAX_HINTS` (2), clarifications at `MAX_CLARIFICATIONS` (1).
+ * - Prompt-injection checks take precedence before plain-text Show Solution detection.
+ * - Neutral clarifications consume 1 turn and 0 hints, capping remaining hints at 1.
+ * - Solving with `hintsUsed === 0` (even after a clarification) yields `"Demonstrated Understanding"`.
+ * - Fallback evaluations (`isFallback: true`) may never award `"correct"`.
  */
 export function applyEvaluationToState(
   state: TutorRunState,
@@ -497,7 +510,11 @@ export function applyEvaluationToState(
   };
 }
 
-function buildProviderFallbackEvaluation(
+/**
+ * Builds a grounded Concept Card fallback evaluation when Gemini is unavailable.
+ * Never awards `"correct"` and preserves prompt-injection redirection.
+ */
+export function buildProviderFallbackEvaluation(
   state: TutorRunState,
   learnerMessage: string,
 ): GeminiEvaluation {
@@ -528,175 +545,4 @@ function buildProviderFallbackEvaluation(
     labelEvidence: `Gemini evaluation was unavailable on the final turn; full Binary Search reasoning was not verified within ${MAX_TURNS} turns.`,
     nextStepRecommendation: createTargetedNextStep(gaps),
   };
-}
-
-function isServerConfigError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    error.message.startsWith("Invalid server environment configuration")
-  );
-}
-
-/**
- * Main server orchestrator for /api/tutor.
- */
-export async function executeTutorAction(
-  request: TutorActionRequest,
-): Promise<{ status: number; body: TutorApiResponse }> {
-  if (request.action === "reset") {
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        state: createInitialRunState(),
-        meta: { usedFallback: false },
-      },
-    };
-  }
-
-  const currentState = request.state ?? createInitialRunState();
-
-  if (currentState.status === "completed" || currentState.turnsUsed >= MAX_TURNS) {
-    return {
-      status: 409,
-      body: {
-        ok: false,
-        error:
-          "This run is already completed. Click Start New Run to reset and begin a fresh 3-turn session.",
-        code: "RUN_ALREADY_COMPLETED",
-        state: currentState,
-      },
-    };
-  }
-
-  if (request.action === "show_solution") {
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        state: completeWithShowSolution(currentState, {}),
-        meta: {
-          usedFallback: false,
-          evaluationClassification: "explicit_show_solution",
-        },
-      },
-    };
-  }
-
-  const learnerMessage = request.message;
-
-  if (isEmptyLearnerInput(learnerMessage)) {
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        state: applyEmptyAttempt(currentState),
-        meta: {
-          usedFallback: false,
-          evaluationClassification: "empty_input",
-        },
-      },
-    };
-  }
-
-  if (isPlainShowSolutionRequest(learnerMessage)) {
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        state: completeWithShowSolution(currentState, { learnerMessage }),
-        meta: {
-          usedFallback: false,
-          evaluationClassification: "show_solution",
-        },
-      },
-    };
-  }
-
-  const nextTurnNumber = currentState.turnsUsed + 1;
-  const isFinalTurn = nextTurnNumber >= MAX_TURNS;
-  const canClarify =
-    currentState.clarificationsUsed === 0 &&
-    currentState.hintsUsed === 0 &&
-    !isFinalTurn;
-  const nextHintTier =
-    isFinalTurn ? null : ((currentState.hintsUsed === 0 ? 1 : 2) as 1 | 2);
-
-  try {
-    const { evaluation, model } = await evaluateAttemptWithGemini({
-      learnerMessage,
-      history: currentState.messages,
-      nextTurnNumber,
-      maxTurns: MAX_TURNS,
-      hintsUsed: currentState.hintsUsed,
-      maxHints: MAX_HINTS,
-      clarificationsUsed: currentState.clarificationsUsed,
-      maxClarifications: MAX_CLARIFICATIONS,
-      canClarify,
-      nextHintTier,
-      isFinalTurn,
-    });
-
-    const nextState = applyEvaluationToState(
-      currentState,
-      learnerMessage,
-      evaluation,
-    );
-
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        state: nextState,
-        meta: {
-          usedFallback: false,
-          model,
-          evaluationClassification: isPromptInjection(learnerMessage)
-            ? "prompt_injection"
-            : evaluation.classification,
-        },
-      },
-    };
-  } catch (error) {
-    if (isServerConfigError(error)) {
-      return {
-        status: 503,
-        body: {
-          ok: false,
-          error:
-            "Server Gemini configuration is missing (GEMINI_API_KEY). Configure .env.local on the server.",
-          code: "SERVER_MISCONFIGURED",
-        },
-      };
-    }
-
-    const fallbackReason =
-      error instanceof Error
-        ? error.message.replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED]")
-        : "Unknown Gemini provider error.";
-
-    const fallbackEval = buildProviderFallbackEvaluation(
-      currentState,
-      learnerMessage,
-    );
-    const nextState = applyEvaluationToState(
-      currentState,
-      learnerMessage,
-      fallbackEval,
-      { isFallback: true },
-    );
-
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        state: nextState,
-        meta: {
-          usedFallback: true,
-          fallbackReason,
-          evaluationClassification: fallbackEval.classification,
-        },
-      },
-    };
-  }
 }

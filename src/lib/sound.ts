@@ -2,6 +2,7 @@ const SOUND_STORAGE_KEY = "bisect:sound-enabled";
 export const SOUND_CHANGE_EVENT = "bisect-sound-change";
 
 let audioCtx: AudioContext | null = null;
+let lastClickPlayedAt = 0;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -47,6 +48,10 @@ export function setSoundEnabled(enabled: boolean): void {
  */
 export function playPointerClick(force = false): void {
   if (!force && !isSoundEnabled()) return;
+  const timestamp =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (timestamp - lastClickPlayedAt < 45) return;
+  lastClickPlayedAt = timestamp;
   try {
     const ctx = getAudioContext();
     if (!ctx) return;

@@ -1,6 +1,7 @@
 "use client";
 
 import { WorkedSolutionDiagram } from "@/components/WorkedSolutionDiagram";
+import { BINARY_SEARCH_CONCEPT_CARD } from "@/lib/tutor/concept-card";
 import type { TutorMessage, TutorResponseKind } from "@/types/tutor";
 
 interface TutorTranscriptProps {
@@ -79,25 +80,25 @@ export function TutorTranscript({
   isSubmitting,
 }: TutorTranscriptProps) {
   return (
-    <div className="space-y-3" aria-live="polite">
+    <div className="space-y-5" aria-live="polite">
       {messages.map((message) => {
         if (message.role === "learner") {
           const isEmpty = message.content.trim().length === 0;
           return (
             <article
               key={message.id}
-              className="animate-bisect-in ml-auto max-w-[92%] rounded-2xl border border-[#D95D24]/25 bg-[#F4F2EC] px-4 py-3.5 sm:max-w-[88%] dark:border-[#FF6B2B]/30 dark:bg-[#121214]"
+              className="animate-bisect-in ml-auto max-w-[92%] rounded-2xl border border-[#D94E2A]/25 bg-[#ECDBBA]/45 p-5 shadow-2xs backdrop-blur-md sm:max-w-[85%] sm:p-6 dark:border-[#F2613F]/30 dark:bg-[#481E14]/35"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs font-semibold text-[#181816] dark:text-[#F3F2EE]">
                   Your Attempt
                 </span>
-                <span className="rounded-full border border-[#D95D24]/25 bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#C84B16] dark:border-[#FF6B2B]/35 dark:bg-[#17171A] dark:text-[#FF854D]">
+                <span className="font-mono text-[11px] font-medium text-[#C84B16] dark:text-[#FF854D]">
                   Turn {message.turnNumber} / 3
                 </span>
               </div>
               <p
-                className={`mt-2 whitespace-pre-wrap text-sm leading-relaxed ${
+                className={`mt-2.5 whitespace-pre-wrap text-[15px] leading-relaxed ${
                   isEmpty
                     ? "italic text-[#7A7467] dark:text-[#8A877F]"
                     : "text-[#181816] dark:text-[#F3F2EE]"
@@ -118,10 +119,10 @@ export function TutorTranscript({
         return (
           <article
             key={message.id}
-            className={`animate-bisect-in rounded-2xl border bg-white px-4 py-4 shadow-2xs sm:px-5 dark:bg-[#17171A] ${kindMeta.borderClass}`}
+            className={`bisect-glass animate-bisect-in rounded-2xl border p-5 shadow-2xs sm:p-6 ${kindMeta.borderClass}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <span className="text-xs font-semibold text-[#181816] dark:text-[#F3F2EE]">
                   Bisect Tutor
                 </span>
@@ -139,7 +140,7 @@ export function TutorTranscript({
                       aria-hidden="true"
                       className="h-1.5 w-1.5 rounded-full bg-red-600 dark:bg-red-400"
                     />
-                    Offline Fallback · Gemini Unavailable
+                    Offline Fallback
                   </span>
                 )}
               </div>
@@ -151,20 +152,52 @@ export function TutorTranscript({
             </div>
 
             {message.isFallback && (
-              <p className="mt-2 rounded-lg border border-red-600/20 bg-red-600/5 px-2.5 py-1 text-[11px] text-red-800 dark:border-red-400/25 dark:bg-red-500/10 dark:text-red-200">
-                Gemini was temporarily unavailable; deterministic Concept Card guidance was used for this turn.
+              <p className="mt-2.5 text-xs text-red-700 dark:text-red-300">
+                Gemini was temporarily unavailable; deterministic Concept Card
+                guidance was used for this turn.
               </p>
             )}
 
             {kind === "worked_solution" ? (
-              <div className="mt-3 space-y-3">
-                <p className="max-w-[70ch] text-sm leading-relaxed text-[#2F2E2A] dark:text-[#E2E0D8]">
+              <div className="mt-4 space-y-4">
+                <p className="max-w-[68ch] text-[15px] leading-relaxed text-[#2F2E2A] dark:text-[#E2E0D8]">
                   {extractWorkedIntro(cleanedContent)}
                 </p>
                 <WorkedSolutionDiagram />
               </div>
+            ) : kind === "welcome" ? (
+              <div className="mt-3 space-y-4">
+                <div className="max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-[#2F2E2A] dark:text-[#E2E0D8]">
+                  {cleanedContent}
+                </div>
+                <div
+                  aria-label="Practice problem array overview"
+                  className="space-y-2.5 pt-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#7A7467] uppercase dark:text-[#8A877F]">
+                      Sorted Array (0-Indexed)
+                    </span>
+                    <span className="rounded-md bg-[#D94E2A]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#9B3922] dark:bg-[#F2613F]/15 dark:text-[#FDBA74]">
+                      Target: {BINARY_SEARCH_CONCEPT_CARD.target}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-9 gap-1 sm:gap-1.5">
+                    {BINARY_SEARCH_CONCEPT_CARD.array.map((value, idx) => (
+                      <div key={idx} className="flex flex-col items-center">
+                        <div className="flex w-full items-center justify-center rounded-lg border border-stone-900/10 bg-[#FAF8F4] py-1.5 font-mono text-xs font-semibold text-[#181816] sm:text-sm dark:border-white/10 dark:bg-[#121214] dark:text-[#F3F2EE]">
+                          {value}
+                        </div>
+                        <span className="mt-1 font-mono text-[10px] text-[#7A7467] dark:text-[#8A877F]">
+                          {idx}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             ) : (
-              <div className="mt-2.5 max-w-[70ch] whitespace-pre-wrap text-sm leading-relaxed text-[#2F2E2A] dark:text-[#E2E0D8]">
+              <div className="mt-3 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-[#2F2E2A] dark:text-[#E2E0D8]">
                 {cleanedContent}
               </div>
             )}
@@ -173,7 +206,7 @@ export function TutorTranscript({
       })}
 
       {isSubmitting && (
-        <div className="animate-bisect-in flex items-center gap-3 rounded-2xl border border-[#E4E0D5] bg-white px-4 py-3.5 text-sm text-[#5C584F] shadow-2xs dark:border-[#27272B] dark:bg-[#17171A] dark:text-[#C5C2B8]">
+        <div className="animate-bisect-in flex items-center gap-3 rounded-2xl border border-[#E4E0D5] bg-white p-5 text-sm text-[#5C584F] shadow-2xs sm:p-6 dark:border-[#27272B] dark:bg-[#17171A] dark:text-[#C5C2B8]">
           <span className="relative flex h-2.5 w-2.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D95D24]/60 dark:bg-[#FF6B2B]/60" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#D95D24] dark:bg-[#FF6B2B]" />

@@ -19,12 +19,35 @@ interface RunSummaryCardProps {
   onStartNewRun: () => void;
 }
 
-type CodeLanguage = "python" | "cpp" | "java" | "javascript";
+type CodeLanguage = "javascript" | "python" | "cpp" | "java";
 
 const CODE_SNIPPETS: Record<
   CodeLanguage,
   { label: string; code: string }
 > = {
+  javascript: {
+    label: "JavaScript",
+    code: `function binarySearch(arr, target) {
+  let low = 0;
+  let high = arr.length - 1;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    if (arr[mid] === target) {
+      return mid;
+    } else if (target > arr[mid]) {
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return -1;
+}
+
+// Practice example:
+// binarySearch([3, 8, 12, 17, 23, 31, 38, 42, 56], 31); // 5`,
+  },
   python: {
     label: "Python",
     code: `def binary_search(arr, target):
@@ -88,29 +111,6 @@ int binarySearch(const std::vector<int>& arr, int target) {
         return -1;
     }
 }`,
-  },
-  javascript: {
-    label: "JavaScript",
-    code: `function binarySearch(arr, target) {
-  let low = 0;
-  let high = arr.length - 1;
-
-  while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    if (arr[mid] === target) {
-      return mid;
-    } else if (target > arr[mid]) {
-      low = mid + 1;
-    } else {
-      high = mid - 1;
-    }
-  }
-
-  return -1;
-}
-
-// Practice example:
-// binarySearch([3, 8, 12, 17, 23, 31, 38, 42, 56], 31); // 5`,
   },
 };
 
@@ -192,7 +192,7 @@ export function RunSummaryCard({
   isSubmitting,
   onStartNewRun,
 }: RunSummaryCardProps) {
-  const [selectedLang, setSelectedLang] = useState<CodeLanguage>("python");
+  const [selectedLang, setSelectedLang] = useState<CodeLanguage>("javascript");
   const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {

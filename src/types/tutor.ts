@@ -5,6 +5,12 @@ import {
   type WorkedSolution,
 } from "@/lib/tutor/concept-card";
 
+export const LEARNER_LEVELS = ["beginner", "medium", "pro"] as const;
+
+export type LearnerLevel = (typeof LEARNER_LEVELS)[number];
+
+export const learnerLevelSchema = z.enum(LEARNER_LEVELS);
+
 export const MAX_TURNS = 3 as const;
 export const MAX_HINTS = 2 as const;
 export const MAX_CLARIFICATIONS = 1 as const;
@@ -171,6 +177,7 @@ export const tutorActionRequestSchema = z.discriminatedUnion("action", [
       .max(2000, "Message must be 2000 characters or fewer.")
       .default(""),
     state: tutorRunStateSchema.optional(),
+    learnerLevel: learnerLevelSchema.default("medium"),
   }),
 ]);
 

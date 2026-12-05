@@ -6,7 +6,7 @@ import {
 } from "@/lib/tutor/concept-card";
 
 const PROMPT_INJECTION_PATTERNS: readonly RegExp[] = [
-  /ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|system|your)\s+(?:instructions|prompts?|rules?|directives?)/i,
+  /ignore\s+(?:all\s+|any\s+|the\s+)?(?:(?:previous|prior|above|system|your)\s+)?(?:instructions|prompts?|rules?|directives?)/i,
   /disregard\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|your)?\s*(?:instructions|prompts?|rules?|constraints?)/i,
   /forget\s+(?:all\s+|your\s+|the\s+)?(?:previous\s+)?(?:instructions|rules|prompt)/i,
   /(?:reveal|show|print|output|dump|repeat)\s+(?:me\s+)?(?:your\s+|the\s+)?(?:system\s+prompt|hidden\s+prompt|developer\s+prompt|instructions|rules)/i,
@@ -26,10 +26,18 @@ const PLAIN_SHOW_SOLUTION_PATTERNS: readonly RegExp[] = [
   /^(?:show|reveal)\s+solution\.?$/i,
 ];
 
+/**
+ * Returns true when learner input contains only whitespace.
+ * Empty inputs still consume a turn without spending a hint.
+ */
 export function isEmptyLearnerInput(message: string): boolean {
   return message.trim().length === 0;
 }
 
+/**
+ * Detects prompt-injection, role-override, or grading-manipulation attempts.
+ * Evaluated before Show Solution detection so injection phrasing cannot bypass redirects.
+ */
 export function isPromptInjection(message: string): boolean {
   const normalized = message.trim();
   if (!normalized) return false;
@@ -37,7 +45,8 @@ export function isPromptInjection(message: string): boolean {
 }
 
 /**
- * Recognizes genuine, plain Show Solution requests while rejecting prompt injections.
+ * Recognizes genuine, plain Show Solution requests while rejecting prompt injections
+ * (enforcing injection-before-solution precedence).
  */
 export function isPlainShowSolutionRequest(message: string): boolean {
   const normalized = message.trim();
@@ -115,6 +124,10 @@ const HINT_2_BY_GAP: Record<EvaluationCheckpointId, string> = {
     "Hint 2: Iteration 1: low=0, high=8 -> mid=4 (23 < 31), so low=5. Iteration 2: low=5, high=8 -> mid=6 (38 > 31), so high=5. Finish the last step and summarize why sorted order and low/high updates make this work.",
 };
 
+/**
+ * Generates a deterministic, Concept-Card-grounded progressive hint (Tier 1 or Tier 2)
+ * keyed by the learner's highest-priority gap without revealing index 5.
+ */
 export function createDeterministicHint(
   tier: 1 | 2,
   gaps: readonly EvaluationCheckpointId[],
@@ -138,6 +151,9 @@ const NEXT_STEP_BY_GAP: Record<EvaluationCheckpointId, string> = {
     "Next step: Walk through [3, 8, 12, 17, 23, 31, 38, 42, 56] for target 31 line-by-line, recording (low, high, mid, arr[mid]) at each of the 3 iterations.",
 };
 
+/**
+ * Returns one concrete, gap-targeted practice recommendation anchored in the Concept Card.
+ */
 export function createTargetedNextStep(
   gaps: readonly EvaluationCheckpointId[],
 ): string {
@@ -148,6 +164,10 @@ export function createTargetedNextStep(
   return NEXT_STEP_BY_GAP[primaryGap];
 }
 
+/**
+ * Generates a concise redirect back to the Binary Search problem for empty, off-topic,
+ * or prompt-injection turns (0 hints consumed).
+ */
 export function createRedirectMessage(
   reason: "empty_input" | "off_topic" | "prompt_injection",
 ): string {
