@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { WorkedSolutionDiagram } from "@/components/WorkedSolutionDiagram";
 import { WORKED_REFERENCE_SOLUTION } from "@/lib/tutor/concept-card";
+import { formatDuration } from "@/types/history";
 import type {
   CompletionReason,
   TutorRunOutcome,
@@ -13,6 +14,7 @@ interface RunSummaryCardProps {
   outcome: TutorRunOutcome;
   turnsUsed: number;
   hintsUsed: number;
+  elapsedSeconds: number;
   isSubmitting: boolean;
   onStartNewRun: () => void;
 }
@@ -146,6 +148,7 @@ function buildSolutionMarkdown(
   outcome: TutorRunOutcome,
   turnsUsed: number,
   hintsUsed: number,
+  elapsedSeconds: number,
 ): string {
   const sol = outcome.workedSolution ?? WORKED_REFERENCE_SOLUTION;
   const rows = sol.iterations
@@ -164,6 +167,7 @@ function buildSolutionMarkdown(
 ## Understanding Summary
 - **Understanding Label:** ${outcome.understandingLabel}
 - **Run Progress:** ${turnsUsed} / 3 turns, ${hintsUsed} / 2 hints
+- **Time Taken:** ${formatDuration(elapsedSeconds)}
 - **Evidence:** ${outcome.labelExplanation}
 - **Personalised Next Step:** ${outcome.nextStepRecommendation}
 
@@ -184,6 +188,7 @@ export function RunSummaryCard({
   outcome,
   turnsUsed,
   hintsUsed,
+  elapsedSeconds,
   isSubmitting,
   onStartNewRun,
 }: RunSummaryCardProps) {
@@ -200,7 +205,12 @@ export function RunSummaryCard({
   const worked = outcome.workedSolution;
 
   const handleDownloadSolution = () => {
-    const markdown = buildSolutionMarkdown(outcome, turnsUsed, hintsUsed);
+    const markdown = buildSolutionMarkdown(
+      outcome,
+      turnsUsed,
+      hintsUsed,
+      elapsedSeconds,
+    );
     const blob = new Blob([markdown], {
       type: "text/markdown;charset=utf-8",
     });
@@ -245,7 +255,10 @@ export function RunSummaryCard({
               {outcome.understandingLabel}
             </span>
             <span className="font-mono text-xs text-[#5C584F] dark:text-[#9E9B93]">
-              {turnsUsed}/3 turns · {hintsUsed}/2 hints
+              {turnsUsed}/3 turns · {hintsUsed}/2 hints ·{" "}
+              <strong className="text-[#181816] dark:text-[#F3F2EE]">
+                {formatDuration(elapsedSeconds)}
+              </strong>
             </span>
           </div>
           <p className="mt-2 text-xs text-[#5C584F] dark:text-[#9E9B93]">

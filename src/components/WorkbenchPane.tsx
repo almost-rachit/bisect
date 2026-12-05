@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { playPointerClick } from "@/lib/sound";
 import { BINARY_SEARCH_CONCEPT_CARD } from "@/lib/tutor/concept-card";
 
 type WorkbenchTab = "scratchpad" | "calculator" | "concept";
@@ -324,7 +325,10 @@ export function WorkbenchPane({
                 <button
                   type="button"
                   aria-label="Decrement calculator low"
-                  onClick={() => setCalcLow((v) => clampIndex(v - 1))}
+                  onClick={() => {
+                    playPointerClick();
+                    setCalcLow((v) => clampIndex(v - 1));
+                  }}
                   disabled={calcLow <= 0}
                   className="h-8 w-8 rounded-lg border border-[#E4E0D5] bg-white font-mono text-sm font-semibold text-[#181816] hover:bg-[#EFECE3] disabled:opacity-35 dark:border-[#27272B] dark:bg-[#17171A] dark:text-[#F3F2EE] dark:hover:bg-[#27272B]"
                 >
@@ -345,7 +349,10 @@ export function WorkbenchPane({
                 <button
                   type="button"
                   aria-label="Increment calculator low"
-                  onClick={() => setCalcLow((v) => clampIndex(v + 1))}
+                  onClick={() => {
+                    playPointerClick();
+                    setCalcLow((v) => clampIndex(v + 1));
+                  }}
                   disabled={calcLow >= MAX_INDEX}
                   className="h-8 w-8 rounded-lg border border-[#E4E0D5] bg-white font-mono text-sm font-semibold text-[#181816] hover:bg-[#EFECE3] disabled:opacity-35 dark:border-[#27272B] dark:bg-[#17171A] dark:text-[#F3F2EE] dark:hover:bg-[#27272B]"
                 >
@@ -365,7 +372,10 @@ export function WorkbenchPane({
                 <button
                   type="button"
                   aria-label="Decrement calculator high"
-                  onClick={() => setCalcHigh((v) => clampIndex(v - 1))}
+                  onClick={() => {
+                    playPointerClick();
+                    setCalcHigh((v) => clampIndex(v - 1));
+                  }}
                   disabled={calcHigh <= 0}
                   className="h-8 w-8 rounded-lg border border-[#E4E0D5] bg-white font-mono text-sm font-semibold text-[#181816] hover:bg-[#EFECE3] disabled:opacity-35 dark:border-[#27272B] dark:bg-[#17171A] dark:text-[#F3F2EE] dark:hover:bg-[#27272B]"
                 >
@@ -386,7 +396,10 @@ export function WorkbenchPane({
                 <button
                   type="button"
                   aria-label="Increment calculator high"
-                  onClick={() => setCalcHigh((v) => clampIndex(v + 1))}
+                  onClick={() => {
+                    playPointerClick();
+                    setCalcHigh((v) => clampIndex(v + 1));
+                  }}
                   disabled={calcHigh >= MAX_INDEX}
                   className="h-8 w-8 rounded-lg border border-[#E4E0D5] bg-white font-mono text-sm font-semibold text-[#181816] hover:bg-[#EFECE3] disabled:opacity-35 dark:border-[#27272B] dark:bg-[#17171A] dark:text-[#F3F2EE] dark:hover:bg-[#27272B]"
                 >
@@ -464,6 +477,7 @@ export function WorkbenchPane({
             <button
               type="button"
               onClick={() => {
+                playPointerClick();
                 setCalcLow(0);
                 setCalcHigh(MAX_INDEX);
               }}

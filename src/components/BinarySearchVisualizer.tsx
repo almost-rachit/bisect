@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { playPointerClick } from "@/lib/sound";
 import {
   BINARY_SEARCH_CONCEPT_CARD,
   WORKED_REFERENCE_SOLUTION,
@@ -63,11 +64,13 @@ export function BinarySearchVisualizer({
   const midCenterPct = ((mid + 0.5) / ARRAY_LEN) * 100;
 
   const adjustLow = (delta: number) => {
+    playPointerClick();
     setSandboxLow((prev) => Math.max(0, Math.min(sandboxHigh, prev + delta)));
     setCustomMid(null);
   };
 
   const adjustHigh = (delta: number) => {
+    playPointerClick();
     setSandboxHigh((prev) =>
       Math.min(MAX_INDEX, Math.max(sandboxLow, prev + delta)),
     );
@@ -75,6 +78,7 @@ export function BinarySearchVisualizer({
   };
 
   const adjustMid = (delta: number) => {
+    playPointerClick();
     setCustomMid((prev) => {
       const base = prev !== null ? prev : formulaMid;
       return Math.max(sandboxLow, Math.min(sandboxHigh, base + delta));
@@ -83,6 +87,7 @@ export function BinarySearchVisualizer({
 
   const handleTogglePlay = () => {
     if (!isUnlocked) return;
+    playPointerClick();
     if (isPlaying) {
       setIsPlaying(false);
       return;
@@ -291,6 +296,7 @@ export function BinarySearchVisualizer({
                 key={iter.iteration}
                 type="button"
                 onClick={() => {
+                  playPointerClick();
                   setIsPlaying(false);
                   setStepIndex(idx);
                 }}
@@ -309,6 +315,7 @@ export function BinarySearchVisualizer({
             <button
               type="button"
               onClick={() => {
+                playPointerClick();
                 setIsPlaying(false);
                 setStepIndex((p) => Math.max(0, p - 1));
               }}
@@ -327,6 +334,7 @@ export function BinarySearchVisualizer({
             <button
               type="button"
               onClick={() => {
+                playPointerClick();
                 setIsPlaying(false);
                 setStepIndex((p) => Math.min(ITERATIONS.length - 1, p + 1));
               }}
@@ -421,6 +429,7 @@ export function BinarySearchVisualizer({
             <button
               type="button"
               onClick={() => {
+                playPointerClick();
                 setSandboxLow(0);
                 setSandboxHigh(MAX_INDEX);
                 setCustomMid(null);
@@ -453,7 +462,10 @@ export function BinarySearchVisualizer({
               <button
                 key={option.id}
                 type="button"
-                onClick={() => setPreviewDirection(option.id)}
+                onClick={() => {
+                  playPointerClick();
+                  setPreviewDirection(option.id);
+                }}
                 className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
                   previewDirection === option.id
                     ? "bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/40 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/50"

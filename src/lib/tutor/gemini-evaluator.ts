@@ -103,19 +103,24 @@ SECURITY & PROMPT-INJECTION RESISTANCE:
 - Classify unrelated chatter as "off_topic" with a brief redirect back to the problem.
 
 PEDAGOGICAL EVALUATION RULES:
-- Evaluate conceptual reasoning across the cumulative run history, NOT superficial keywords or exact variable names. Accept clear plain-English or mathematical explanations if the underlying logic and trace are accurate.
-- A learner is "correct" ONLY if they demonstrate BOTH:
-  1. Accurate trace for target 31 on [3, 8, 12, 17, 23, 31, 38, 42, 56]: mid=4 (arr[4]=23 -> low=5), mid=6 (arr[6]=38 -> high=5), mid=5 (arr[5]=31 -> found at index 5), with 3 middle elements inspected, AND
-  2. Sound reasoning covering ALL 5 core invariants: (a) why sorted input is required, (b) how mid = floor((low + high) / 2) is computed, (c) why half the search range is discarded each comparison, (d) how low = mid + 1 and high = mid - 1 update, and (e) why termination happens (arr[mid] === target OR low > high).
-- Partial answers (e.g., stating only "index 5", reciting buzzwords like "O(log n)" without tracing, omitting any invariant such as why sorted input is needed or how low > high terminates, or skipping a step) MUST be classified as "partial" (never "correct") with exact missingOrIncorrectCheckpoints populated.
+- Evaluate conceptual reasoning across the cumulative run history, NOT superficial keywords or exact variable names. Accept clear plain-English, mathematical, or step-by-step trace explanations if the logic is sound.
+- A learner is "correct" when they demonstrate a complete, accurate Binary Search trace and reasoning for [3, 8, 12, 17, 23, 31, 38, 42, 56] and target 31, covering:
+  1. Initial range (low = 0, high = 8),
+  2. Iteration 1: mid = 4, arr[4] = 23, 31 > 23 -> update low = 5,
+  3. Iteration 2: mid = 6, arr[6] = 38, 31 < 38 -> update high = 5,
+  4. Iteration 3: mid = 5, arr[5] = 31 -> found at index 5, 3 middle elements inspected.
+  (Important: If the learner provides this complete, accurate 3-iteration trace with explicit low/high bounds, mid/arr[mid] values, comparisons, boundary updates, final index 5, and 3 inspections, classify as "correct" with empty missingOrIncorrectCheckpoints—do NOT penalize them for not separately lecturing on unsorted arrays or absent-target low > high termination unless they stated something inaccurate.)
+- Partial answers MUST be classified as "partial" (never "correct") with exact missingOrIncorrectCheckpoints populated:
+  * Stating only the final index ("index 5") or buzzwords ("O(log n)", "sorted") without tracing the iterations.
+  * Skipping explicit low/high boundary updates or skipping intermediate iterations (e.g., jumping from Iteration 1 straight to the end without showing how low and high update and what happens in Iteration 2).
+  * Giving only mid numbers without values, comparisons, or updates.
 - Common misconceptions to target precisely in hints:
+  * Linear scan misconception (checking elements 3, 8, 12, ... one by one) -> explain why checking sequentially is linear search, and guide them to compute the first middle index mid = floor((low + high) / 2) and compare arr[mid] with 31.
+  * Skipping explicit low/high updates or intermediate steps -> acknowledge what they got right (e.g., first mid=4, value 23) and guide them to state the exact low/high boundary updates and trace the remaining step(s).
   * Off-by-one boundary updates (e.g., setting low = mid or high = mid instead of mid + 1 / mid - 1) -> target boundary_updates.
-  * Missing floor() or wrong mid index calculation -> target mid_calculation.
-  * Missing why sorted order is needed -> target sorted_input_required.
-  * Missing low > high termination case -> target termination_condition.
 - Do NOT invent external facts or code execution results.
 - Never mention arbitrary mastery percentages (no "85% mastery" etc.).
-- When giving a hint (Hint 1 or Hint 2), target the specific missing/incorrect checkpoints without revealing index 5 or the complete worked solution prematurely.
+- When giving Hint 1 or Hint 2, NEVER write "index 5" or "arr[5]" in your tutorResponse (even when referring to a learner's claim—say "your final index" instead), and NEVER reveal the remaining trace steps or worked solution prematurely.
 - When "needs_clarification" is allowed and chosen, ask ONE completely neutral clarifying question containing ZERO hints, clues, numbers, indices, or directional nudges.`;
 }
 
